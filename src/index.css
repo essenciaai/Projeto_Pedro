@@ -137,3 +137,13 @@
     @apply font-heading;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+body:has(dialog[open]) { overflow: hidden; }
+@media (max-width: 767px) {
+  section { overflow-wrap: anywhere; }
+  section h1 { font-size: clamp(1.75rem, 8vw, 2.25rem); }
+  section h3 { font-size: clamp(1.625rem, 7vw, 2.125rem); }
+  nav a { letter-spacing: .04em; }
+}

@@ -234,14 +234,18 @@ export default function LandingPageV2() {
   const [formData, setFormData] = useState({ nome: '', email: '', telefone: '', tipo: '' });
 
   const dialog = React.useRef<HTMLDialogElement>(null);
-  const [status, setStatus] = useState<'idle'|'sending'|'sent'|'error'>('idle');
+  const [status, setStatus] = useState<'idle'|'invalid'|'sending'|'sent'|'error'>('idle');
   const checkout = import.meta.env.VITE_EBOOK_CHECKOUT_URL?.trim();
   const price = import.meta.env.VITE_EBOOK_PRICE?.trim();
-  const available = price && checkout?.startsWith('https://');
+  const available = price && checkout && URL.canParse(checkout) && new URL(checkout).protocol === 'https:';
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (status === 'sending') return;
+    if (!formData.nome.trim() || !formData.tipo || formData.telefone.replace(/\D/g, '').length < 8) {
+      setStatus('invalid');
+      return;
+    }
     setStatus('sending');
     try {
       const { getSupabase } = await import('@/lib/supabase');
@@ -260,15 +264,15 @@ export default function LandingPageV2() {
   return (
     <div className="min-h-screen font-sans selection:bg-brand-orange selection:text-white">
       {/* NAVIGATION */}
-      <nav className="fixed top-0 w-full bg-white/90 backdrop-blur-md border-b border-brand-border z-50 px-6 py-4">
+      <nav className="fixed top-0 w-full bg-white/90 backdrop-blur-md border-b border-brand-border z-50 px-3 md:px-6 py-3">
         <div className="max-w-7xl mx-auto flex justify-between items-center">
           <div className="flex items-center gap-2">
             <Logo className="w-10 h-10" />
           </div>
-          <div className="grid grid-cols-2 md:flex gap-2 md:gap-8 text-[9px] md:text-[11px] font-bold uppercase tracking-widest text-brand-slate">
-            <a href="#problema" onClick={(e) => { e.preventDefault(); document.getElementById('problema')?.scrollIntoView({ behavior: 'smooth' }); }} className="hover:text-brand-orange transition-colors cursor-pointer">O Problema</a>
-            <a href="#impacto" onClick={(e) => { e.preventDefault(); document.getElementById('impacto')?.scrollIntoView({ behavior: 'smooth' }); }} className="hover:text-brand-orange transition-colors cursor-pointer">Impacto</a>
-            <a href="#programa" onClick={(e) => { e.preventDefault(); document.getElementById('programa')?.scrollIntoView({ behavior: 'smooth' }); }} className="hover:text-brand-orange transition-colors cursor-pointer">A metodologia</a>
+          <div className="grid grid-cols-[auto_auto] md:flex gap-x-3 gap-y-1 md:gap-8 text-[10px] md:text-[11px] font-bold uppercase tracking-widest text-brand-slate">
+            <a href="#problema" className="hover:text-brand-orange transition-colors cursor-pointer">O problema</a>
+            <a href="#impacto" className="hover:text-brand-orange transition-colors cursor-pointer">Impacto</a>
+            <a href="#programa" className="hover:text-brand-orange transition-colors cursor-pointer">A metodologia</a>
             <a href="#formas-de-aplicacao" className="hover:text-brand-orange">Formas de aplicação</a>
           </div>
           <div className="w-10 hidden md:block"></div>
@@ -292,7 +296,7 @@ export default function LandingPageV2() {
             <div className="flex justify-center gap-4">
               <Button 
                 size="lg" 
-                className="bg-brand-orange hover:bg-brand-orange/90 text-white whitespace-normal h-auto px-4 py-5 text-xs md:text-sm font-bold uppercase tracking-widest rounded-none"
+                className="bg-brand-orange hover:bg-brand-orange/90 text-brand-navy max-w-full min-w-0 whitespace-normal h-auto px-4 py-5 text-xs md:text-sm font-bold uppercase tracking-widest rounded-none"
                 onClick={() => document.getElementById('formas-de-aplicacao')?.scrollIntoView({ behavior: 'smooth' })}
               >
                 Conheça as formas de aplicação
@@ -611,7 +615,7 @@ export default function LandingPageV2() {
       <Section id="programa" className="bg-white border-b border-brand-border">
         <div className="text-center mb-20">
           <h2 className="text-xs font-bold uppercase tracking-[2px] text-brand-orange mb-4">A Solução Estruturada</h2>
-          <h3 className="text-5xl font-extrabold text-brand-navy mb-6">Como essa metodologia se aplica na operação</h3>
+          <h3 className="text-3xl md:text-5xl font-extrabold text-brand-navy mb-6">Como essa metodologia se aplica na operação</h3>
           <p className="text-xl text-brand-slate max-w-2xl mx-auto">
             A Metodologia PEDRO SOARES foi desenvolvida para integrar as condições de participação das pessoas, a melhoria dos processos e o uso de informações na tomada de decisão.
           </p>
@@ -657,7 +661,7 @@ export default function LandingPageV2() {
         </div>
       </Section>
 
-      <Section id="formas-de-aplicacao" className="bg-brand-light scroll-mt-24">
+      <Section id="formas-de-aplicacao" className="bg-brand-light">
         <div className="text-center max-w-3xl mx-auto mb-12">
           <h2 className="text-xs uppercase font-bold tracking-widest text-brand-orange">Formas de aplicação</h2>
           <h3 className="text-3xl md:text-5xl font-extrabold my-6">Diferentes caminhos para avançar com a metodologia</h3>
@@ -676,7 +680,7 @@ export default function LandingPageV2() {
             </ul>
             <p className="mt-auto mb-5">E-book digital — 1ª edição, 2026.{available && <strong className="block">Investimento: {price}</strong>}</p>
             {available ? <a className="p-4 text-center bg-brand-orange text-brand-navy font-bold" href={checkout}>Adquirir e-book</a>
-              : <button disabled className="p-4 bg-slate-200 font-bold">Adquirir e-book · Em breve</button>}
+              : <><p className="mb-2 text-sm text-brand-slate">Venda em breve</p><button disabled className="p-4 bg-slate-200 font-bold">Adquirir e-book</button></>}
           </article>
           <article className="flex flex-col bg-brand-navy text-white border-t-4 border-brand-orange p-6 lg:p-10 shadow-lg">
             <p className="text-xs font-bold tracking-widest text-brand-orange">DESENVOLVIMENTO ORGANIZACIONAL</p>
@@ -687,11 +691,11 @@ export default function LandingPageV2() {
               <li className="flex gap-3"><CheckCircle2 className="size-5 shrink-0 text-brand-orange" />Planejamento personalizado</li>
               <li className="flex gap-3"><CheckCircle2 className="size-5 shrink-0 text-brand-orange" />Apoio à implementação</li>
             </ul>
-            <button className="mt-auto p-4 bg-brand-orange text-brand-navy font-bold cursor-pointer" onClick={() => dialog.current?.showModal()}>Conversar com a equipe</button>
+            <button className="mt-auto p-4 bg-brand-orange text-brand-navy font-bold cursor-pointer" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>Conversar com a equipe</button>
           </article>
         </div>
-        <dialog ref={dialog} aria-labelledby="titulo-contato" className="m-auto w-[94%] max-w-lg max-h-[90dvh] overflow-y-auto p-6 md:p-10 backdrop:bg-black/60" onClose={() => { if (status === 'sent') setStatus('idle'); }}>
-          <button className="float-right p-2 cursor-pointer" onClick={() => dialog.current?.close()}>Fechar ×</button>
+        <dialog ref={dialog} aria-labelledby="titulo-contato" className="m-auto w-[96%] max-w-lg max-h-[90dvh] overflow-y-auto p-6 md:p-10 backdrop:bg-black/60" onClose={() => { if (status === 'sent') setStatus('idle'); }}>
+          <button className="float-right p-2 cursor-pointer text-sm" onClick={() => dialog.current?.close()}>Fechar ×</button>
           <h3 id="titulo-contato" className="text-2xl font-bold mb-5">Consultoria</h3>
           {status === 'sent' ? <p role="status">Recebemos seu pedido de contato sobre consultoria.</p> : <>
           <p className="mb-6">Preencha o formulário e nossa equipe entrará em contato para entender sua realidade e conversar sobre as possibilidades de aplicação da metodologia.</p>
@@ -708,7 +712,7 @@ export default function LandingPageV2() {
                 <Label htmlFor="telefone" className="text-[10px] font-bold uppercase tracking-widest">Telefone</Label>
                 <Input id="telefone" maxLength={40} autoComplete="tel" type="tel" placeholder="(11) 99999-9999" required value={formData.telefone} onChange={(e) => setFormData({...formData, telefone: e.target.value})} className="rounded-none border-brand-border h-12" />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-wrap gap-4">
                 <label className="flex items-center gap-3 cursor-pointer">
                   <input required type="radio" name="tipo" value="empresa" checked={formData.tipo === 'empresa'} onChange={() => setFormData({...formData, tipo: 'empresa'})} className="w-4 h-4 accent-brand-orange" />
                   <span className="text-[10px] font-bold uppercase tracking-widest text-brand-navy">Empresa</span>
@@ -725,6 +729,7 @@ export default function LandingPageV2() {
                 Suas informações serão usadas apenas para contato relacionado à metodologia.
               </p>
             </form>
+          {status === 'invalid' && <p role="alert">Confira o nome e informe um telefone com pelo menos oito dígitos.</p>}
           {status === 'error' && <p role="alert" className="text-red-800">Não foi possível confirmar o envio. Tente novamente.</p>}
           </>}
         </dialog>

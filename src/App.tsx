@@ -5,8 +5,6 @@
 
 import { lazy, Suspense, useState, useEffect } from 'react';
 import LandingPageV2 from './components/LandingPageV2';
-import ThankYouPage from './components/ThankYouPage';
-const FormPage = lazy(() => import('./components/FormPage'));
 const Dashboard = lazy(() => import('./components/Dashboard'));
 
 export default function App() {
@@ -22,9 +20,16 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHash);
   }, []);
 
+  useEffect(() => {
+    if (/^#(formulario|obrigado)([?]|$)/.test(page)) {
+      window.history.replaceState(null, '', '#formas-de-aplicacao');
+      setPage('#formas-de-aplicacao');
+    } else if (page.startsWith('#') && !page.startsWith('#dashboard')) {
+      document.getElementById(page.slice(1))?.scrollIntoView();
+    }
+  }, [page]);
+
   const renderPage = () => {
-    if (page.startsWith('#formulario')) return <FormPage />;
-    if (page.startsWith('#obrigado')) return <ThankYouPage />;
     if (page.startsWith('#dashboard')) return <Dashboard />;
     // V2 é a página padrão agora
     return <LandingPageV2 />;
