@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import type { LeadContact } from '../lib/lead-contact';
 import { motion } from 'motion/react';
 import { 
   ArrowRight,
@@ -231,21 +230,32 @@ const InvisibleGapIllustration = () => (
   </div>
 );
 
-export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact: LeadContact) => void }) {
+export default function LandingPageV2() {
   const [formData, setFormData] = useState({ nome: '', email: '', telefone: '', tipo: '' });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const dialog = React.useRef<HTMLDialogElement>(null);
+  const [status, setStatus] = useState<'idle'|'sending'|'sent'|'error'>('idle');
+  const checkout = import.meta.env.VITE_EBOOK_CHECKOUT_URL?.trim();
+  const price = import.meta.env.VITE_EBOOK_PRICE?.trim();
+  const available = price && checkout?.startsWith('https://');
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!formData.tipo) {
-      alert('Por favor, selecione Empresa ou Profissional.');
-      return;
+    if (status === 'sending') return;
+    setStatus('sending');
+    try {
+      const { getSupabase } = await import('@/lib/supabase');
+      const { error } = await getSupabase().from('respostas').insert({
+        ...formData, nome: formData.nome.trim(), telefone: formData.telefone.trim(),
+        email: formData.email.trim(), q12_como_avancar: 'Consultoria personalizada'
+      });
+      if (error) throw error;
+      setFormData({ nome: '', email: '', telefone: '', tipo: '' });
+      setStatus('sent');
+    } catch {
+      setStatus('error');
     }
-    if (onStartQuiz) {
-      onStartQuiz(formData);
-    } else {
-      window.location.hash = 'formulario';
-    }
-  };
+  }
 
   return (
     <div className="min-h-screen font-sans selection:bg-brand-orange selection:text-white">
@@ -255,10 +265,11 @@ export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact:
           <div className="flex items-center gap-2">
             <Logo className="w-10 h-10" />
           </div>
-          <div className="hidden md:flex gap-8 text-[11px] font-bold uppercase tracking-widest text-brand-slate">
+          <div className="grid grid-cols-2 md:flex gap-2 md:gap-8 text-[9px] md:text-[11px] font-bold uppercase tracking-widest text-brand-slate">
             <a href="#problema" onClick={(e) => { e.preventDefault(); document.getElementById('problema')?.scrollIntoView({ behavior: 'smooth' }); }} className="hover:text-brand-orange transition-colors cursor-pointer">O Problema</a>
             <a href="#impacto" onClick={(e) => { e.preventDefault(); document.getElementById('impacto')?.scrollIntoView({ behavior: 'smooth' }); }} className="hover:text-brand-orange transition-colors cursor-pointer">Impacto</a>
-            <a href="#programa" onClick={(e) => { e.preventDefault(); document.getElementById('programa')?.scrollIntoView({ behavior: 'smooth' }); }} className="hover:text-brand-orange transition-colors cursor-pointer">O Programa</a>
+            <a href="#programa" onClick={(e) => { e.preventDefault(); document.getElementById('programa')?.scrollIntoView({ behavior: 'smooth' }); }} className="hover:text-brand-orange transition-colors cursor-pointer">A metodologia</a>
+            <a href="#formas-de-aplicacao" className="hover:text-brand-orange">Formas de aplicação</a>
           </div>
           <div className="w-10 hidden md:block"></div>
         </div>
@@ -281,10 +292,10 @@ export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact:
             <div className="flex justify-center gap-4">
               <Button 
                 size="lg" 
-                className="bg-brand-orange hover:bg-brand-orange/90 text-white px-8 py-7 text-sm font-bold uppercase tracking-widest rounded-none"
-                onClick={() => document.getElementById('capture')?.scrollIntoView({ behavior: 'smooth' })}
+                className="bg-brand-orange hover:bg-brand-orange/90 text-white whitespace-normal h-auto px-4 py-5 text-xs md:text-sm font-bold uppercase tracking-widest rounded-none"
+                onClick={() => document.getElementById('formas-de-aplicacao')?.scrollIntoView({ behavior: 'smooth' })}
               >
-                Quero entender como funciona
+                Conheça as formas de aplicação
                 <ArrowRight className="ml-2 w-4 h-4" />
               </Button>
             </div>
@@ -307,13 +318,13 @@ export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact:
             </h3>
             <div className="space-y-6 text-brand-slate leading-relaxed">
               <p>
-                Não é falta de processo, treinamentos ou gestão. O que limita a operação não está em nenhum desses lugares.
+                Nem sempre é falta de processo, treinamentos ou gestão. Parte do que limita a operação não aparece nos indicadores.
               </p>
               <p>
                 Está no problema que ninguém leva adiante. Na falha que fica no dia a dia. Na informação que nunca chega até quem decide.
               </p>
               <p className="text-xl font-bold text-brand-navy">
-                E isso não acontece por falta de capacidade. Acontece porque as pessoas não se sentem seguras para falar.
+                E isso não acontece necessariamente por falta de capacidade. Muitas vezes, acontece porque as pessoas não se sentem seguras para falar.
               </p>
             </div>
           </div>
@@ -351,7 +362,7 @@ export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact:
 
         <div className="max-w-4xl mx-auto space-y-6 text-center">
           <p className="text-lg font-semibold text-brand-navy">
-            O efeito disso é silencioso e devastador.
+            O efeito disso não é visível de imediato.
           </p>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">
@@ -395,7 +406,7 @@ export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact:
                   </div>
                   <div className="flex items-start gap-3 p-3 bg-white rounded-sm border-l-4 border-red-500">
                     <X className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
-                    <span className="text-brand-navy font-medium">Riscos não percebidos</span>
+                    <span className="text-brand-navy font-medium">Riscos não comunicados</span>
                   </div>
                   <div className="flex items-start gap-3 p-3 bg-white rounded-sm border-l-4 border-red-500">
                     <X className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
@@ -519,7 +530,7 @@ export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact:
           </div>
           
           <p className="text-2xl font-bold text-brand-orange text-center mt-8">
-            Esse é o princípio de Liderança para Engajamento e Excelência Organizacional.
+            Esse é um dos fundamentos de Liderança para Engajamento e Excelência Organizacional.
           </p>
         </div>
       </Section>
@@ -533,16 +544,10 @@ export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact:
               <h3 className="text-4xl font-bold text-brand-navy mb-8 leading-tight">Quando o silêncio também vira risco</h3>
               <div className="space-y-6 text-brand-slate leading-relaxed">
                 <p>
-                  A atualização da NR-1 ampliou a forma como riscos são tratados dentro das organizações.
+                  A atualização da NR-1 ampliou a atenção às condições de trabalho na gestão de riscos ocupacionais, incluindo expressamente os fatores de risco psicossociais relacionados ao trabalho.
                 </p>
                 <p>
-                  Hoje, empresas também precisam considerar riscos psicossociais e organizacionais dentro da operação.
-                </p>
-                <p>
-                  O problema é que muitos desses riscos não aparecem em processos, indicadores ou levantamentos formais.
-                </p>
-                <p className="font-bold text-brand-navy">
-                  Eles aparecem — ou deixam de aparecer — no comportamento das pessoas.
+                  Algumas dessas condições podem não ser identificadas quando as pessoas não se sentem seguras para relatar dificuldades, conflitos ou situações que afetam seu trabalho.
                 </p>
               </div>
             </div>
@@ -554,19 +559,19 @@ export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact:
                   <div className="space-y-5">
                     <div className="flex items-start gap-4 p-3 bg-white rounded-sm border-l-4 border-red-500">
                       <X className="w-6 h-6 text-red-600 mt-0.5 flex-shrink-0" />
-                      <p className="text-brand-navy font-medium">problemas deixam de circular;</p>
+                      <p className="text-brand-navy font-medium">Problemas deixam de circular;</p>
                     </div>
                     <div className="flex items-start gap-4 p-3 bg-white rounded-sm border-l-4 border-red-500">
                       <X className="w-6 h-6 text-red-600 mt-0.5 flex-shrink-0" />
-                      <p className="text-brand-navy font-medium">falhas não são reportadas;</p>
+                      <p className="text-brand-navy font-medium">Falhas não são reportadas;</p>
                     </div>
                     <div className="flex items-start gap-4 p-3 bg-white rounded-sm border-l-4 border-red-500">
                       <X className="w-6 h-6 text-red-600 mt-0.5 flex-shrink-0" />
-                      <p className="text-brand-navy font-medium">riscos permanecem invisíveis;</p>
+                      <p className="text-brand-navy font-medium">Riscos podem permanecer invisíveis;</p>
                     </div>
                     <div className="flex items-start gap-4 p-3 bg-white rounded-sm border-l-4 border-red-500">
                       <X className="w-6 h-6 text-red-600 mt-0.5 flex-shrink-0" />
-                      <p className="text-brand-navy font-medium">a operação perde capacidade preventiva.</p>
+                      <p className="text-brand-navy font-medium">A operação perde capacidade preventiva.</p>
                     </div>
                   </div>
                 </CardContent>
@@ -576,7 +581,7 @@ export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact:
           
           <div className="text-center mb-8">
             <p className="text-lg text-brand-slate leading-relaxed max-w-4xl mx-auto">
-              Por isso, a NR-1 reforça uma necessidade que vai além do controle técnico: criar ambientes onde as pessoas se sintam seguras para falar.
+              Por isso, criar ambientes onde as pessoas se sintam seguras para falar pode contribuir para a identificação dessas condições e para a prevenção de riscos.
             </p>
           </div>
           
@@ -587,9 +592,9 @@ export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact:
                   <ShieldCheck className="w-8 h-8 text-white" />
                 </div>
                 <div>
-                  <h4 className="text-2xl font-bold text-brand-navy mb-4">Alinhamento entre excelência e norma</h4>
+                  <h4 className="text-2xl font-bold text-brand-navy mb-4">Alinhamento entre excelência e gestão de riscos</h4>
                   <p className="text-brand-slate leading-relaxed text-lg italic">
-                    "Riscos invisíveis não são tratados apenas com controle. Eles exigem ambientes onde a realidade consiga aparecer."
+                    Riscos invisíveis não são tratados apenas com controle. É preciso criar condições para que a realidade apareça.
                   </p>
                 </div>
               </div>
@@ -597,7 +602,7 @@ export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact:
           </Card>
           
           <p className="text-center text-xl font-bold text-brand-orange mt-8">
-            E é exatamente nesse ponto que a metodologia atua.
+            A metodologia pode apoiar esse processo, sem substituir as avaliações e medidas exigidas pela NR-1.
           </p>
         </div>
       </Section>
@@ -608,29 +613,28 @@ export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact:
           <h2 className="text-xs font-bold uppercase tracking-[2px] text-brand-orange mb-4">A Solução Estruturada</h2>
           <h3 className="text-5xl font-extrabold text-brand-navy mb-6">Como essa metodologia se aplica na operação</h3>
           <p className="text-xl text-brand-slate max-w-2xl mx-auto">
-            A metodologia foi desenvolvida para criar ambientes com segurança psicológica real dentro da operação.
+            A Metodologia PEDRO SOARES foi desenvolvida para integrar as condições de participação das pessoas, a melhoria dos processos e o uso de informações na tomada de decisão.
           </p>
+          <p className="mt-5 text-lg text-brand-slate max-w-3xl mx-auto">O objetivo é ampliar a circulação de informações críticas, estimular a contribuição humana consistente e transformar essa contribuição em oportunidades de melhoria operacional mensurável.</p>
+          <p className="mt-8 font-semibold">Essa integração acontece por meio de três pilares:</p>
         </div>
-
-        <div className="grid lg:grid-cols-2 gap-16 items-start">
-          <div className="space-y-8">
-            <div className="space-y-6">
-              {[
-                { desc: "Para ampliar a circulação de informações críticas." },
-                { desc: "Estimular contribuição humana consistente." },
-                { desc: "E transformar comportamento em melhoria operacional mensurável." }
-              ].map((item, i) => (
-                <div key={i} className="flex gap-4">
-                  <div className="mt-1">
-                    <CheckCircle2 className="w-5 h-5 text-brand-orange" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-brand-slate leading-relaxed">{item.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-            
+        <div className="grid lg:grid-cols-3 gap-6 mb-12">
+          <article className="border-t-4 border-brand-orange bg-brand-light p-7">
+            <h4 className="text-xl font-bold mb-4">Excelência Operacional</h4>
+            <p className="text-brand-slate">Melhorar processos, identificar desperdícios e fortalecer a qualidade e a eficiência das entregas.</p>
+          </article>
+          <article className="border-t-4 border-brand-orange bg-brand-light p-7">
+            <h4 className="text-xl font-bold mb-4">Engajamento Humano</h4>
+            <p className="text-brand-slate">Criar condições para que as pessoas participem, colaborem, desenvolvam competências e contribuam com melhorias.</p>
+          </article>
+          <article className="border-t-4 border-brand-orange bg-brand-light p-7">
+            <h4 className="text-xl font-bold mb-4">Governança orientada por Dados e Inteligência Artificial</h4>
+            <p className="text-brand-slate">Transformar informações em decisões, acompanhar resultados e apoiar a melhoria contínua com o uso responsável da IA.</p>
+          </article>
+        </div>
+        <div className="grid lg:grid-cols-2 gap-10 items-center">
+          <div>
+            <p className="text-lg">Os três pilares se conectam por meio de onze princípios que orientam a liderança, a gestão e a execução no dia a dia das organizações.</p>
             <div className="space-y-4 mt-8 pt-6 border-t border-brand-border">
               <p className="text-lg font-medium text-brand-navy">
                 Não como ação isolada.
@@ -645,7 +649,7 @@ export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact:
               <div className="flex items-start gap-4">
                 <div className="w-2 h-full bg-brand-orange rounded-full flex-shrink-0"></div>
                 <p className="text-base text-white leading-relaxed font-medium">
-                  Desenvolvido para líderes, gestores, profissionais de RH, melhoria contínua e todos que atuam em operações que precisam evoluir com mais consistência.
+                  Desenvolvida para líderes, gestores, profissionais de RH, melhoria contínua e todos que atuam em operações que precisam evoluir com mais consistência.
                 </p>
               </div>
             </CardContent>
@@ -653,16 +657,44 @@ export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact:
         </div>
       </Section>
 
-      {/* CAPTURE FORM */}
-      <Section id="capture" className="bg-brand-light">
-        <div className="max-w-5xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
-          <div>
-            <h2 className="text-xs font-bold uppercase tracking-[2px] text-brand-orange mb-4">Próximo Passo</h2>
-            <h3 className="text-4xl font-bold text-brand-navy mb-6">Entenda como isso pode ser aplicado na sua operação</h3>
-            <p className="text-brand-slate leading-relaxed mb-8">Preencha o formulário e receba mais informações sobre a metodologia e suas formas de aplicação.</p>
-          </div>
-          
-          <Card className="rounded-none border-brand-border shadow-2xl p-8 md:p-12">
+      <Section id="formas-de-aplicacao" className="bg-brand-light scroll-mt-24">
+        <div className="text-center max-w-3xl mx-auto mb-12">
+          <h2 className="text-xs uppercase font-bold tracking-widest text-brand-orange">Formas de aplicação</h2>
+          <h3 className="text-3xl md:text-5xl font-extrabold my-6">Diferentes caminhos para avançar com a metodologia</h3>
+          <p className="text-lg text-brand-slate">Seja para desenvolver suas competências profissionais ou promover mudanças dentro da sua organização, conheça as possibilidades de avançar com a Metodologia PEDRO SOARES.</p>
+        </div>
+        <div className="grid md:grid-cols-2 gap-6 max-w-6xl mx-auto">
+          <article className="flex flex-col bg-white border-t-4 border-brand-orange p-6 lg:p-10 shadow-lg">
+            <p className="text-xs font-bold tracking-widest text-orange-800">DESENVOLVIMENTO PROFISSIONAL</p>
+            <h4 className="text-3xl font-bold my-5">E-book executivo</h4>
+            <strong className="mb-4">Liderança para Engajamento e Excelência Organizacional — A Metodologia PEDRO SOARES</strong>
+            <p>Conheça os fundamentos, os três pilares e os onze princípios da metodologia, com orientações práticas para reconhecer oportunidades de melhoria no seu contexto profissional.</p>
+            <ul className="my-8 space-y-3">
+              <li className="flex gap-3"><CheckCircle2 className="size-5 shrink-0 text-brand-orange" />Leitura autônoma</li>
+              <li className="flex gap-3"><CheckCircle2 className="size-5 shrink-0 text-brand-orange" />Conceitos e exemplos práticos</li>
+              <li className="flex gap-3"><CheckCircle2 className="size-5 shrink-0 text-brand-orange" />Material de consulta permanente</li>
+            </ul>
+            <p className="mt-auto mb-5">E-book digital — 1ª edição, 2026.{available && <strong className="block">Investimento: {price}</strong>}</p>
+            {available ? <a className="p-4 text-center bg-brand-orange text-brand-navy font-bold" href={checkout}>Adquirir e-book</a>
+              : <button disabled className="p-4 bg-slate-200 font-bold">Adquirir e-book · Em breve</button>}
+          </article>
+          <article className="flex flex-col bg-brand-navy text-white border-t-4 border-brand-orange p-6 lg:p-10 shadow-lg">
+            <p className="text-xs font-bold tracking-widest text-brand-orange">DESENVOLVIMENTO ORGANIZACIONAL</p>
+            <h4 className="text-3xl font-bold my-5">Consultoria personalizada</h4>
+            <p>Conte com o suporte da PS Consulting para avaliar oportunidades e estruturar a aplicação da metodologia de acordo com os desafios, objetivos e necessidades da sua organização.</p>
+            <ul className="my-8 space-y-3">
+              <li className="flex gap-3"><CheckCircle2 className="size-5 shrink-0 text-brand-orange" />Avaliação do contexto organizacional</li>
+              <li className="flex gap-3"><CheckCircle2 className="size-5 shrink-0 text-brand-orange" />Planejamento personalizado</li>
+              <li className="flex gap-3"><CheckCircle2 className="size-5 shrink-0 text-brand-orange" />Apoio à implementação</li>
+            </ul>
+            <button className="mt-auto p-4 bg-brand-orange text-brand-navy font-bold cursor-pointer" onClick={() => dialog.current?.showModal()}>Conversar com a equipe</button>
+          </article>
+        </div>
+        <dialog ref={dialog} aria-labelledby="titulo-contato" className="m-auto w-[94%] max-w-lg max-h-[90dvh] overflow-y-auto p-6 md:p-10 backdrop:bg-black/60" onClose={() => { if (status === 'sent') setStatus('idle'); }}>
+          <button className="float-right p-2 cursor-pointer" onClick={() => dialog.current?.close()}>Fechar ×</button>
+          <h3 id="titulo-contato" className="text-2xl font-bold mb-5">Consultoria</h3>
+          {status === 'sent' ? <p role="status">Recebemos seu pedido de contato sobre consultoria.</p> : <>
+          <p className="mb-6">Preencha o formulário e nossa equipe entrará em contato para entender sua realidade e conversar sobre as possibilidades de aplicação da metodologia.</p>
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">
                 <Label htmlFor="nome" className="text-[10px] font-bold uppercase tracking-widest">Nome Completo</Label>
@@ -678,7 +710,7 @@ export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact:
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <label className="flex items-center gap-3 cursor-pointer">
-                  <input type="radio" name="tipo" value="empresa" checked={formData.tipo === 'empresa'} onChange={() => setFormData({...formData, tipo: 'empresa'})} className="w-4 h-4 accent-brand-orange" />
+                  <input required type="radio" name="tipo" value="empresa" checked={formData.tipo === 'empresa'} onChange={() => setFormData({...formData, tipo: 'empresa'})} className="w-4 h-4 accent-brand-orange" />
                   <span className="text-[10px] font-bold uppercase tracking-widest text-brand-navy">Empresa</span>
                 </label>
                 <label className="flex items-center gap-3 cursor-pointer">
@@ -686,15 +718,16 @@ export default function LandingPageV2({ onStartQuiz }: { onStartQuiz?: (contact:
                   <span className="text-[10px] font-bold uppercase tracking-widest text-brand-navy">Profissional</span>
                 </label>
               </div>
-              <Button type="submit" className="w-full bg-brand-navy hover:bg-brand-navy/90 text-white py-8 text-xs font-bold uppercase tracking-widest rounded-none mt-4">
-                Quero entender como aplicar isso<br />na minha operação
+              <Button disabled={status === 'sending'} type="submit" className="w-full bg-brand-navy hover:bg-brand-navy/90 text-white py-8 text-xs font-bold uppercase tracking-widest rounded-none mt-4">
+                {status === 'sending' ? 'Enviando…' : 'Enviar'}
               </Button>
               <p className="text-xs text-brand-slate text-center mt-4 italic">
                 Suas informações serão usadas apenas para contato relacionado à metodologia.
               </p>
             </form>
-          </Card>
-        </div>
+          {status === 'error' && <p role="alert" className="text-red-800">Não foi possível confirmar o envio. Tente novamente.</p>}
+          </>}
+        </dialog>
       </Section>
 
       {/* FOOTER */}

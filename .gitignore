@@ -6,3 +6,9 @@ coverage/
 *.log
 .env*
 !.env.example
+
+build-ajustes/
+*.bundle
+*.zip
+env_config.txt
+CRIAR_ENV_AGORA.txt
